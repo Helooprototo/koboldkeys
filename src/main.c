@@ -99,6 +99,7 @@ void* read_loop(void* c){
       fflush(stdout);
       struct koboldkeysd_message msg;
       msg.event = ev;
+      msg.control = 0;
       strcpy(msg.device,device);
       xkb_keysym_t ks = xkb_state_key_get_one_sym(data->state,ev.code+8);
       xkb_keysym_get_name(ks,msg.xkb_keysym,64);
@@ -194,6 +195,11 @@ int main(int argc, char** argv) {
      free((void*)config.events[i]);
    }
   printf("Cleaning\n");
+  for(int i=0;i<client_count;i++){
+    struct koboldkeysd_message msg;
+    msg.control = -1;
+    send(clients[i],&msg,sizeof(msg),MSG_NOSIGNAL);
+  }
   unlink(sock.sun_path);
   free(config.events);
   free_overrides(&overrides);

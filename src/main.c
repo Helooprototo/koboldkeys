@@ -170,7 +170,10 @@ int main(int argc, char** argv) {
             ssize_t n = recv(clients[i],&msg,sizeof(msg),0);
             if(n > 0){
               printf("Recieved message: %s with bytes: %lu \n",msg,n);
-              fflush(stdout);
+              if(strcmp(msg,"exit")==0){
+                printf("Exiting from icp message\n");
+                is_running=0;
+              }
             }
            }
          }

@@ -124,6 +124,7 @@ int main(int argc, char** argv) {
   struct overrides overrides;
   printf("Hello, world!\n");
   signal(SIGINT, sigint);
+  signal(SIGTERM, sigint);
   if(parse_args(&overrides,argc,argv)<0){
     return 0;
   }

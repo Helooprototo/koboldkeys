@@ -99,6 +99,7 @@ void* read_loop(void* c){
       fflush(stdout);
       struct koboldkeysd_message msg;
       msg.event = ev;
+      strcpy(msg.device,device);
       xkb_keysym_t ks = xkb_state_key_get_one_sym(data->state,ev.code+8);
       xkb_keysym_get_name(ks,msg.xkb_keysym,64);
       for(int i=0;i<*data->client_count;i++){

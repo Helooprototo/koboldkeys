@@ -1,0 +1,8 @@
+prefix=/usr
+includedir=${prefix}/include/koboldkeysd
+
+
+Name: koboldkeysd
+Description: header files for koboldkeysd clients
+Version: 1.0.0
+Cflags: -I${includedir}/koboldkeysd/protocol.h

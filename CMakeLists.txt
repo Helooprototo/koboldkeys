@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 4.0.0)
 project(KoboldKeysd)
+include(GNUInstallDirs)
 
 find_package(PkgConfig REQUIRED)
 add_executable(koboldkeysd src/main.c src/socket.c src/config.c)
@@ -11,5 +12,5 @@ target_link_libraries(koboldkeysd PUBLIC ${INI_LIBRARIES})
 target_link_libraries(koboldkeysd PUBLIC ${XKB_LIBRARIES})
 target_include_directories(koboldkeysd PUBLIC ${XKB_INCLUDE_DIRS})
 install(TARGETS koboldkeysd DESTINATION bin)
-install(FILES koboldkeysd.pc DESTINATION lib64/pkgconfig)
+install(FILES koboldkeysd.pc DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig)
 install(FILES src/protocol.h DESTINATION include/koboldkeysd)

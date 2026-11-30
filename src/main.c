@@ -193,6 +193,10 @@ int main(int argc, char** argv) {
      threads[i].data.running = 0;
      pthread_join(threads[i].thread,NULL);
      free((void*)config.events[i]);
+     free((void*)config.layout);
+     xkb_state_unref(state);
+     xkb_keymap_unref(keymap);
+     xkb_context_unref(ctx);
    }
   printf("Cleaning\n");
   for(int i=0;i<client_count;i++){

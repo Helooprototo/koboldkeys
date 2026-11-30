@@ -2,13 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
-
-struct configuration{
-  const char** events;
-  int event_count;
-  const char* xkb_layout;
-};
+#include "config.h"
 
 static int config_handler(void* user, const char* section, const char* name, const char* value){
   struct configuration* pconfig = (struct configuration*)user;
@@ -46,7 +40,7 @@ static int config_handler(void* user, const char* section, const char* name, con
     free(str);
     pconfig->event_count=event_count;
   }else if(MATCH("config","layout")){
-    pconfig->xkb_layout = strdup(value);
+    pconfig->layout = strdup(value);
   }
   return 0;
 }

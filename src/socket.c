@@ -5,12 +5,7 @@
 #include <sys/un.h>
 #include <stdlib.h>
 #include <unistd.h>
-
-struct socket_overrides{
-  char* path;
-  int unlink_custom_path;
-};
-
+#include "socket.h"
 
 int get_socket_path(char out[108],char* override){
     if(override == NULL){

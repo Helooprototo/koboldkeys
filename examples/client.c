@@ -3,11 +3,7 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
-struct koboldkeysd_message{
-  struct input_event event;
-  char xkb_keysym[64];
-};
-
+#include <koboldkeysd/protocol.h>
 
 int main() {
   printf("Hello, client!\n");
@@ -29,7 +25,7 @@ int main() {
   while ((len = recv(fd, &msg, sizeof(msg), 0)) > 0) {
     struct timeval time;
     gettimeofday(&time, NULL);
-    printf("Recieved %d bytes from socket with sym %s and code %d at time: %lu\n", len,msg.xkb_keysym,msg.event.code,time.tv_usec);
+    printf("Recieved %d bytes from socket with sym %s and code %d from device: %s at time: %lu\n", len,msg.xkb_keysym,msg.event.code,msg.device,time.tv_usec);
     memset(&msg, 0, sizeof(msg));
   }
 

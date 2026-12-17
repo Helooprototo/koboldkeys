@@ -134,6 +134,8 @@ void *read_loop(void *c) {
         data->clients[i] =
             data->clients[*data->client_count]; // Move last element into the
                                                 // spot of previous element
+        printf("Removing client: %d\n",i);
+        printf("New client count: %d\n",*data->client_count);
         pthread_mutex_unlock(data->lock);
         perror("Error sending");
       }

@@ -100,6 +100,10 @@ void *read_loop(void *c) {
   const char *device = data->device;
   printf("Thread initialized with device: %s\n", device);
   int input_device = open(device, O_RDONLY);
+  if(input_device == -1){
+    perror("Couldnt open device file");
+    return 0;
+  }
   struct input_event ev;
   struct pollfd pfds;
   pfds.fd = input_device;

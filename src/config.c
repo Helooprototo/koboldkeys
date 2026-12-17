@@ -41,6 +41,10 @@ static int config_handler(void* user, const char* section, const char* name, con
     pconfig->event_count=event_count;
   }else if(MATCH("config","layout")){
     pconfig->layout = strdup(value);
+  }else if(MATCH("config","socket")){
+    pconfig->socket_path = strdup(value);
+  }else if(MATCH("config","unlink_existing_file")){
+    pconfig->unlink_socket = atoi(value);
   }
   return 0;
 }
@@ -77,6 +81,8 @@ int get_config(struct configuration* out,char* override){
     out->layout = NULL;
     out->event_count = 0;
     out->events = NULL;
+    out->socket_path = NULL;
+    out->unlink_socket = 0;
     char* config = get_config_path(override);
     if(access(config,F_OK)!=0){
       printf("No configuration file found at %s! Please create one\n",config);
@@ -88,5 +94,16 @@ int get_config(struct configuration* out,char* override){
     return -1;
   }
   free(config);
+  return 0;
+}
+
+
+int free_config(struct configuration config) {
+  for (int i = 0; i < config.event_count; i++) {
+    free((void *)config.events[i]);
+  }
+  free((void *)config.events);
+  free((void *)config.layout);
+  free((void*)config.socket_path);
   return 0;
 }

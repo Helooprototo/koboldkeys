@@ -1,7 +1,6 @@
 #include "config.h"
 #include "protocol.h"
 #include "socket.h"
-#include <errno.h>
 #include <fcntl.h>
 #include <linux/input.h>
 #include <linux/limits.h>
@@ -37,7 +36,6 @@ struct thread {
 
 struct overrides {
   char *config_path;
-  struct socket_overrides socket_overrides;
 };
 
 struct xkb_data {
@@ -49,40 +47,24 @@ struct xkb_data {
 
 int parse_args(struct overrides *out, int argc, char **argv) {
   out->config_path = NULL;
-  out->socket_overrides.path = NULL;
-  out->socket_overrides.unlink_custom_path = 0;
   for (int i = 0; i < argc; i++) {
     if ((strcmp(argv[i], "-c") == 0 || strcmp(argv[i], "--config") == 0) &&
         i < argc + 1) {
       out->config_path = strdup(argv[i + 1]);
-    } else if ((strcmp(argv[i], "-s") == 0 ||
-                strcmp(argv[i], "--socket") == 0) &&
-               i < argc + 1) {
-      out->socket_overrides.path = strdup(argv[i + 1]);
-    } else if ((strcmp(argv[i], "--unlink-custom-socket-path") == 0) &&
-               i < argc + 1) {
-      out->socket_overrides.unlink_custom_path = 1;
     } else if (strcmp(argv[i], "-h") == 0 || strcmp(argv[i], "--help") == 0) {
       printf("USAGE: koboldkeysd [args]\n");
       printf("\n");
       printf("\n");
       printf("ARGS:\n");
-      printf("-s --socket [path] | Override the path where koboldkeysd creates "
-             "its socket, will also have to be set for any used frontend\n");
       printf("-c --config [path] | Override the path to koboldkeysd conf.ini, "
              "default $XDG_CONFIG_HOME/koboldkeys/conf.ini or "
              "~/.config/koboldkeys/conf.ini\n");
-      printf("--unlink-custom-socket-path | Unlink an existing file at the "
-             "given path of the socket, by default koboldkeysd only unlinks a "
-             "file at the default socket path\n");
       return -1;
     }
   }
   return 0;
 }
-
 void free_overrides(struct overrides *overrides) {
-  free(overrides->socket_overrides.path);
   free(overrides->config_path);
 }
 
@@ -113,7 +95,10 @@ void *read_loop(void *c) {
     if (ready <= 0) {
       continue;
     }
-    read(input_device, &ev, sizeof(ev));
+    ssize_t n = read(input_device, &ev, sizeof(ev));
+    if(n<=0){
+      return 0;
+    }
     struct timeval time;
     gettimeofday(&time, NULL);
     printf("Sending input events to sockets at time: %lu\n", time.tv_usec);
@@ -190,14 +175,6 @@ int get_incoming_messages(int client_count, int *clients, ssize_t *out_n,
   }
   return 0;
 }
-int free_config(struct configuration config) {
-  for (int i = 0; i < config.event_count; i++) {
-    free((void *)config.events[i]);
-  }
-  free((void *)config.events);
-  free((void *)config.layout);
-  return 0;
-}
 int free_xkb(struct xkb_data xkb) {
   xkb_state_unref(xkb.state);
   xkb_keymap_unref(xkb.keymap);
@@ -261,8 +238,9 @@ int main(int argc, char **argv) {
   int len;
   int sock_fd;
   struct sockaddr_un sock;
-  if (create_socket(&sock, &sock_fd, overrides.socket_overrides) < 0) {
+  if (create_socket(&sock, &sock_fd, config.socket_path,config.unlink_socket) < 0) {
     perror("Error creating socket");
+    free_config(config);
     return 1;
   }
   if (listen(sock_fd, 2) < 0) {

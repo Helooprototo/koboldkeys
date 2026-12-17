@@ -35,7 +35,6 @@ static int config_handler(void* user, const char* section, const char* name, con
       ch = strtok(NULL,",");
     }
     if(event_count > 0){
-      printf("Event count: %i\n",event_count);
       pconfig->events = realloc(pconfig->events,(sizeof(char*)*event_count)); //shrink back to required size
     }
     free(str);

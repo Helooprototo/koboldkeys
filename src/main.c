@@ -285,10 +285,15 @@ int main(int argc, char **argv) {
       break;
     case ICP_MESSAGE_RELOAD:
       join_threads(config.event_count, threads);
-      free_config(config);
-      get_config(&config, overrides.config_path);
-      free_xkb(xkb);
-      create_xkb(&xkb, config.layout);
+      struct configuration new_config;
+      if(get_config(&new_config, overrides.config_path)){
+        printf("Error reloading config, falling back to previous config\n");
+      }else{
+        free_config(config);
+        memcpy(&config,&new_config,sizeof(struct configuration)); // No need to free the new_config here, as the pointers that require freeing now live in config
+        free_xkb(xkb);
+        create_xkb(&xkb, config.layout);
+      }
       create_threads(threads, config.event_count, config.events, clients,
                      &client_count, xkb, &lock);
       break;

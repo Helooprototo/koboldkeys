@@ -115,12 +115,14 @@ void *read_loop(void *c) {
       if (sent < 0) { // Sending failed, message couldnt even arrive, should
                       // probably stop sending to this client
         pthread_mutex_lock(data->lock);
-        *data->client_count -= 1;
-        data->clients[i] =
+        if(send(data->clients[i], &msg, sizeof(msg), MSG_NOSIGNAL)<0){ //Try again incase another input thread raced to remove it before
+          *data->client_count -= 1;
+          data->clients[i] =
             data->clients[*data->client_count]; // Move last element into the
                                                 // spot of previous element
-        printf("Removing client: %d\n",i);
-        printf("New client count: %d\n",*data->client_count);
+          printf("Removing client: %d\n",i);
+          printf("New client count: %d\n",*data->client_count);
+        }
         pthread_mutex_unlock(data->lock);
         perror("Error sending");
       }

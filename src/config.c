@@ -35,6 +35,7 @@ static int config_handler(void* user, const char* section, const char* name, con
       ch = strtok(NULL,",");
     }
     if(event_count > 0){
+      printf("Event count: %i\n",event_count);
       pconfig->events = realloc(pconfig->events,(sizeof(char*)*event_count)); //shrink back to required size
     }
     free(str);
@@ -73,7 +74,10 @@ char* get_config_path( char* override){
     return out;
 }
 int get_config(struct configuration* out,char* override){
-    
+
+    out->layout = NULL;
+    out->event_count = 0;
+    out->events = NULL;
     char* config = get_config_path(override);
     if(access(config,F_OK)!=0){
       printf("No configuration file found at %s! Please create one\n",config);

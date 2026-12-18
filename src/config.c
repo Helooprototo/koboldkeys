@@ -39,8 +39,6 @@ static int config_handler(void* user, const char* section, const char* name, con
     }
     free(str);
     pconfig->event_count=event_count;
-  }else if(MATCH("config","layout")){
-    pconfig->layout = strdup(value);
   }else if(MATCH("config","socket")){
     pconfig->socket_path = strdup(value);
   }else if(MATCH("config","unlink_existing_file")){
@@ -78,7 +76,6 @@ char* get_config_path( char* override){
 }
 int get_config(struct configuration* out,char* override){
 
-    out->layout = NULL;
     out->event_count = 0;
     out->events = NULL;
     out->socket_path = NULL;
@@ -103,7 +100,6 @@ int free_config(struct configuration config) {
     free((void *)config.events[i]);
   }
   free((void *)config.events);
-  free((void *)config.layout);
   free((void*)config.socket_path);
   return 0;
 }

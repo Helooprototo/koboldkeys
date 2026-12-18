@@ -82,11 +82,7 @@ char *get_config_path(char *override) {
   return out;
 }
 int get_config(struct configuration *out, char *override) {
-
-  out->event_count = 0;
-  out->events = NULL;
-  out->socket_path = NULL;
-  out->unlink_socket = 0;
+  memset(out, 0, sizeof(*out));
   char *config = get_config_path(override);
   if (access(config, F_OK) != 0) {
     printf("No configuration file found at %s! Please create one\n", config);

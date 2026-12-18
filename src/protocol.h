@@ -3,7 +3,7 @@
 
 #define KOBOLDKEYSD_CONTROL_QUIT -1
 
-struct koboldkeysd_message{
+struct koboldkeysd_message {
   int control;
   struct input_event event;
   char device[64];

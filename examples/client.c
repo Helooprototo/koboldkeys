@@ -25,7 +25,7 @@ int main() {
   while ((len = recv(fd, &msg, sizeof(msg), 0)) > 0) {
     struct timeval time;
     gettimeofday(&time, NULL);
-    printf("Recieved %d bytes from socket with sym %s and code %d from device: %s at time: %lu\n", len,msg.xkb_keysym,msg.event.code,msg.device,time.tv_usec);
+    printf("Recieved %d bytes from socket with code %d from device: %s at time: %lu\n", len,msg.event.code,msg.device,time.tv_usec);
     memset(&msg, 0, sizeof(msg));
   }
 

@@ -12,7 +12,6 @@
 #include <sys/socket.h>
 #include <sys/un.h>
 #include <unistd.h>
-#include <xkbcommon/xkbcommon.h>
 
 #define MAX_CLIENTS 256
 #define MAX_THREADS 256
@@ -25,7 +24,6 @@ struct thread_data {
   int *clients;
   int *client_count;
   int running;
-  struct xkb_state *state;
   pthread_mutex_t *lock;
 };
 
@@ -38,12 +36,6 @@ struct overrides {
   char *config_path;
 };
 
-struct xkb_data {
-  struct xkb_context *context;
-  struct xkb_state *state;
-  struct xkb_rule_names names;
-  struct xkb_keymap *keymap;
-};
 
 int parse_args(struct overrides *out, int argc, char **argv) {
   out->config_path = NULL;
@@ -66,14 +58,6 @@ int parse_args(struct overrides *out, int argc, char **argv) {
 }
 void free_overrides(struct overrides *overrides) {
   free(overrides->config_path);
-}
-
-char *keycode_to_keysym(int code, struct xkb_state *state) {
-  xkb_keycode_t keycode = code + 8;
-  char key_name[64];
-  xkb_keysym_t keysym = xkb_state_key_get_one_sym(state, keycode);
-  xkb_keysym_get_name(keysym, key_name, sizeof(key_name));
-  return strdup(key_name);
 }
 
 void *read_loop(void *c) {
@@ -108,8 +92,6 @@ void *read_loop(void *c) {
     msg.event = ev;
     msg.control = 0;
     strncpy(msg.device, device, 64);
-    xkb_keysym_t ks = xkb_state_key_get_one_sym(data->state, ev.code + 8);
-    xkb_keysym_get_name(ks, msg.xkb_keysym, 64);
     for (int i = 0; i < *data->client_count; i++) {
       int sent = send(data->clients[i], &msg, sizeof(msg), MSG_NOSIGNAL);
       if (sent < 0) { // Sending failed, message couldnt even arrive, should
@@ -136,17 +118,6 @@ void sigint(int sig) {
   return;
 }
 
-int create_xkb(struct xkb_data *out, char *layout) {
-  out->context = xkb_context_new(XKB_CONTEXT_NO_FLAGS);
-  printf("Initializing xkb with layout: %s\n",layout);
-  struct xkb_rule_names names = {NULL, NULL, layout, NULL, NULL};
-  out->names = names;
-  out->keymap = xkb_keymap_new_from_names2(out->context, &out->names,
-                                           XKB_KEYMAP_FORMAT_TEXT_V2,
-                                           XKB_KEYMAP_COMPILE_NO_FLAGS);
-  out->state = xkb_state_new(out->keymap);
-  return 0;
-}
 
 int parse_message(ssize_t n, char msg[256]) {
 
@@ -177,22 +148,14 @@ int get_incoming_messages(int client_count, int *clients, ssize_t *out_n,
   }
   return 0;
 }
-int free_xkb(struct xkb_data xkb) {
-  xkb_state_unref(xkb.state);
-  xkb_keymap_unref(xkb.keymap);
-  xkb_context_unref(xkb.context);
-  return 0;
-}
-
 int create_threads(struct thread *threads, int event_count, const char **events,
-                   int *clients, int *client_count, struct xkb_data xkb,
+                   int *clients, int *client_count,
                    pthread_mutex_t *lock) {
   for (int i = 0; i < event_count; i++) {
     threads[i].data.device = events[i];
     threads[i].data.clients = clients;
     threads[i].data.client_count = client_count;
     threads[i].data.running = 1;
-    threads[i].data.state = xkb.state;
     threads[i].data.lock = lock;
     pthread_create(&threads[i].thread, NULL, read_loop,
                    (void *)&threads[i].data);
@@ -253,12 +216,10 @@ int main(int argc, char **argv) {
   struct thread threads[MAX_THREADS - 1];
   int clients[MAX_CLIENTS - 1];
   int client_count = 0;
-  struct xkb_data xkb;
-  create_xkb(&xkb, config.layout);
   printf("Using %d input devices\n", config.event_count);
   pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
   create_threads(threads, config.event_count, config.events, clients,
-                 &client_count, xkb, &lock);
+                 &client_count, &lock);
   while (is_running == 1) {
     ssize_t n = 0;
     char msg[256];
@@ -277,11 +238,9 @@ int main(int argc, char **argv) {
       }else{
         free_config(config);
         memcpy(&config,&new_config,sizeof(struct configuration)); // No need to free the new_config here, as the pointers that require freeing now live in config
-        free_xkb(xkb);
-        create_xkb(&xkb, config.layout);
       }
       create_threads(threads, config.event_count, config.events, clients,
-                     &client_count, xkb, &lock);
+                     &client_count, &lock);
       break;
     }
     if (client_count < MAX_CLIENTS - 1) {
@@ -307,7 +266,6 @@ int main(int argc, char **argv) {
   disconnect_all_clients(client_count, clients);
   printf("Cleaning\n");
   free_config(config);
-  free_xkb(xkb);
   unlink(sock.sun_path);
   free_overrides(&overrides);
   return 0;
